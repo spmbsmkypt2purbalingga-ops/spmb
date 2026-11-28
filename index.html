@@ -1460,14 +1460,16 @@ function doPost(e) {
 
             // Date string format
             const now = new Date();
-            const formattedDate = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const formattedDate = tanggalHariIniIndonesia();
 
             // Construct Full Student Object
             const student = {
                 noReg: regCode,
                 clientId: clientId,
                 syncStatus: 'pending',
-                timestamp: now.toLocaleString('id-ID'),
+                timestamp: new Intl.DateTimeFormat('id-ID', {
+                    dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Jakarta'
+                }).format(now),
                 regDateFormatted: formattedDate,
                 field_1_nama: document.getElementById('field_1_nama').value.trim(),
                 field_2_jk: document.getElementById('field_2_jk').value,
@@ -1608,7 +1610,7 @@ function doPost(e) {
             const studentName = data.field_1_nama || '-';
             const jurusanCode = data.field_19_jurusan || 'TKR';
             const progKeahlian = programKeahlianMap[jurusanCode] || jurusanCode;
-            const tglString = data.regDateFormatted || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const tglString = tanggalHariIniIndonesia();
 
             // Set values on template
             document.getElementById('kartu-top-reg').innerText = regCode;
@@ -1713,36 +1715,53 @@ function doPost(e) {
             window.print();
         }
 
-        // Normalisasi tanggal untuk dokumen PDF tanpa menggeser hari akibat zona waktu.
-        // Tanggal YYYY-MM-DD diproses sebagai komponen teks, bukan Date ISO UTC.
+        // Semua tanggal dokumen menggunakan zona waktu Indonesia (WIB).
+        // Tanggal lahir diproses dari komponen tanggal, bukan new Date('YYYY-MM-DD')
+        // agar tidak bergeser karena konversi UTC/zona waktu perangkat.
+        function tanggalHariIniIndonesia() {
+            return new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric',
+                timeZone: 'Asia/Jakarta'
+            }).format(new Date());
+        }
+
+        function tanggalISOIndonesia() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                timeZone: 'Asia/Jakarta'
+            }).formatToParts(new Date());
+            const part = type => parts.find(item => item.type === type)?.value || '';
+            return `${part('year')}-${part('month')}-${part('day')}`;
+        }
+
         function formatTanggalDokumen(value) {
             const teks = String(value ?? '').trim();
-            if (!teks) {
-                return new Date().toLocaleDateString('id-ID', {
-                    day: 'numeric', month: 'long', year: 'numeric'
-                });
-            }
+            if (!teks) return '-';
 
             let tahun, bulan, hari;
             let cocok = teks.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T|\s)/);
             if (cocok) {
-                tahun = Number(cocok[1]); bulan = Number(cocok[2]); hari = Number(cocok[3]);
+                tahun = Number(cocok[1]);
+                bulan = Number(cocok[2]);
+                hari = Number(cocok[3]);
             } else {
-                // Dukung juga tanggal berbentuk DD/MM/YYYY atau DD-MM-YYYY.
+                // Dukung format DD/MM/YYYY atau DD-MM-YYYY.
                 cocok = teks.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
-                if (cocok) {
-                    hari = Number(cocok[1]); bulan = Number(cocok[2]); tahun = Number(cocok[3]);
-                } else {
-                    // Jika format tidak dikenali, jangan menebak dan jangan mengubah nilainya.
-                    return teks;
-                }
+                if (!cocok) return teks;
+                hari = Number(cocok[1]);
+                bulan = Number(cocok[2]);
+                tahun = Number(cocok[3]);
             }
 
-            const date = new Date(tahun, bulan - 1, hari);
-            if (date.getFullYear() !== tahun || date.getMonth() !== bulan - 1 || date.getDate() !== hari) {
-                return teks;
-            }
-            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const valid = new Date(Date.UTC(tahun, bulan - 1, hari, 12));
+            if (valid.getUTCFullYear() !== tahun ||
+                valid.getUTCMonth() !== bulan - 1 ||
+                valid.getUTCDate() !== hari) return teks;
+
+            return new Intl.DateTimeFormat('id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric',
+                timeZone: 'Asia/Jakarta'
+            }).format(valid);
         }
 
         // Format tanggal lahir untuk CSV sebagai teks agar Excel tidak menafsirkannya
@@ -1809,7 +1828,7 @@ function doPost(e) {
             document.getElementById('pdf-27').innerText = data.field_27_penyakit || 'Tidak ada';
             document.getElementById('pdf-28-29').innerText = `Prestasi: ${data.field_28_prestasi || 'Tidak ada'} | Cita-cita: ${data.field_29_cita_cita || '-'}`;
 
-            document.getElementById('pdf-date-now').innerText = formatTanggalDokumen(data.regDateFormatted);
+            document.getElementById('pdf-date-now').innerText = tanggalHariIniIndonesia();
             document.getElementById('pdf-signature-name').innerText = `( ${data.field_1_nama || '................................'} )`;
         }
 
@@ -1914,7 +1933,7 @@ function doPost(e) {
             const jurusan = `${data.field_19_jurusan || '-'}${programKeahlianMap[data.field_19_jurusan] ? ' — ' + programKeahlianMap[data.field_19_jurusan] : ''}`;
             // Nama orang tua/wali sengaja dikosongkan agar dapat diisi manual setelah dicetak.
             const garisNamaOrtu = '........................................................';
-            const tanggal = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+            const tanggal = tanggalHariIniIndonesia();
 
             const printable = document.createElement('div');
             printable.id = 'surat-pernyataan-pdf-render';
@@ -2181,7 +2200,7 @@ function doPost(e) {
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `SPMB_SMK_YPT_2_Purbalingga_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `SPMB_SMK_YPT_2_Purbalingga_${tanggalISOIndonesia()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
