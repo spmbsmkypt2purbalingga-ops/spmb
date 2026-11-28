@@ -141,6 +141,9 @@
                 <button onclick="switchTab('database-tab')" id="nav-database-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
                     <i class="fas fa-table mr-2"></i>Database Spreadsheet
                 </button>
+                <button onclick="switchTab('payment-tab'); loadPaymentData()" id="nav-payment-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
+                    <i class="fas fa-money-bill-wave mr-2"></i>Manajemen Pembayaran
+                </button>
                 <button onclick="switchTab('info-tab')" id="nav-info-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
                     <i class="fas fa-info-circle mr-2"></i>Informasi & Tutorial Sync
                 </button>
@@ -161,6 +164,9 @@
             </button>
             <button onclick="switchTab('database-tab'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
                 <i class="fas fa-table mr-2"></i>Database Spreadsheet
+            </button>
+            <button onclick="switchTab('payment-tab'); loadPaymentData(); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
+                <i class="fas fa-money-bill-wave mr-2"></i>Manajemen Pembayaran
             </button>
             <button onclick="switchTab('info-tab'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
                 <i class="fas fa-info-circle mr-2"></i>Informasi & Tutorial Sync
@@ -913,7 +919,74 @@
             </div>
         </div>
 
-        <!-- TAB 3: INFORMASI & TUTORIAL GOOGLE SPREADSHEET SYNC -->
+
+        <!-- TAB 3: MANAJEMEN PEMBAYARAN -->
+        <div id="payment-tab" class="tab-content hidden space-y-6">
+            <div class="google-card p-6">
+                <div class="flex flex-col sm:flex-row justify-between gap-3 border-b pb-4 mb-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-money-bill-wave text-emerald-600 mr-2"></i>Manajemen Pembayaran SPMB</h2>
+                        <p class="text-xs text-gray-500 mt-1">Input cicilan secara manual. Total tagihan mengikuti jurusan siswa.</p>
+                    </div>
+                    <button onclick="loadPaymentData()" class="px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold"><i class="fas fa-sync-alt mr-1"></i>Refresh Data</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                    <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
+                        <div class="text-xs text-blue-700">Total Siswa</div><div id="pay-stat-students" class="text-2xl font-bold text-blue-900">0</div>
+                    </div>
+                    <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-4">
+                        <div class="text-xs text-emerald-700">Total Uang Masuk</div><div id="pay-stat-income" class="text-xl font-bold text-emerald-900">Rp0</div>
+                    </div>
+                    <div class="rounded-xl bg-amber-50 border border-amber-100 p-4">
+                        <div class="text-xs text-amber-700">Total Sisa Tagihan</div><div id="pay-stat-outstanding" class="text-xl font-bold text-amber-900">Rp0</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <section class="border border-gray-200 rounded-xl p-4">
+                        <h3 class="font-bold text-gray-800 mb-3">1. Cari Siswa</h3>
+                        <input id="payment-search" oninput="renderPaymentStudentResults()" class="input-google mb-3" placeholder="Ketik nama atau nomor pendaftaran...">
+                        <div id="payment-student-results" class="max-h-64 overflow-y-auto space-y-2 text-sm">
+                            <p class="text-xs text-gray-400">Muat data pendaftar untuk mulai mencari.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-gray-200 rounded-xl p-4">
+                        <h3 class="font-bold text-gray-800 mb-3">2. Detail & Input Cicilan</h3>
+                        <div id="payment-selected-student" class="text-sm text-gray-500 bg-gray-50 rounded-lg p-4 mb-3">
+                            Pilih siswa dari daftar di sebelah kiri.
+                        </div>
+                        <div id="payment-entry-area" class="hidden">
+                            <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
+                                <div class="bg-gray-50 rounded-lg p-3"><div class="text-xs text-gray-500">Total Tagihan</div><b id="payment-total">Rp0</b></div>
+                                <div class="bg-gray-50 rounded-lg p-3"><div class="text-xs text-gray-500">Sudah Dibayar</div><b id="payment-paid">Rp0</b></div>
+                                <div class="bg-gray-50 rounded-lg p-3 col-span-2"><div class="text-xs text-gray-500">Sisa Pembayaran</div><b id="payment-remaining" class="text-lg text-red-600">Rp0</b><div id="payment-status" class="text-xs font-bold mt-1"></div></div>
+                            </div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nominal cicilan (input manual)</label>
+                            <input id="payment-amount" type="number" min="1" step="1" class="input-google mb-3" placeholder="Contoh: 500000">
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Keterangan (opsional)</label>
+                            <input id="payment-note" type="text" maxlength="150" class="input-google mb-3" placeholder="Contoh: Cicilan pertama / tunai / transfer">
+                            <button id="payment-save-btn" onclick="savePayment()" class="w-full px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-sm"><i class="fas fa-save mr-2"></i>Simpan Pembayaran</button>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="mt-6 border border-gray-200 rounded-xl p-4">
+                    <div class="flex justify-between items-center gap-2 mb-3">
+                        <h3 class="font-bold text-gray-800">3. Riwayat Pembayaran</h3>
+                        <button onclick="printPaymentHistory()" class="text-xs px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg font-semibold"><i class="fas fa-print mr-1"></i>Cetak</button>
+                    </div>
+                    <div id="payment-history" class="overflow-x-auto text-sm">
+                        <p class="text-xs text-gray-400">Pilih siswa untuk melihat riwayat pembayaran.</p>
+                    </div>
+                </section>
+
+                <p class="text-[11px] text-gray-500 mt-4">Tarif: seluruh jurusan Rp3.300.000; khusus TSM Rp3.775.000 (termasuk tambahan Rp475.000). Pembayaran dapat dicicil dengan nominal bebas dan tidak boleh melebihi sisa tagihan.</p>
+            </div>
+        </div>
+
+        <!-- TAB 4: INFORMASI & TUTORIAL GOOGLE SPREADSHEET SYNC -->
         <div id="info-tab" class="tab-content hidden space-y-6">
             <div class="google-card p-6">
                 <h2 class="text-xl font-bold text-gray-800 mb-2 border-b pb-2 flex items-center">
@@ -1588,6 +1661,185 @@ function doPost(e) {
             } finally {
                 if (spinner) spinner.classList.add('hidden');
             }
+        }
+
+
+        // ===== MANAJEMEN PEMBAYARAN SPMB =====
+        const PAYMENT_FEE_DEFAULT = 3300000;
+        const PAYMENT_FEE_TSM = 3775000;
+        let paymentRecords = [];
+        let selectedPaymentStudent = null;
+
+        function rupiah(value) {
+            return 'Rp' + Number(value || 0).toLocaleString('id-ID');
+        }
+
+        function paymentFee(student) {
+            return String(student.field_19_jurusan || '').trim().toUpperCase() === 'TSM'
+                ? PAYMENT_FEE_TSM : PAYMENT_FEE_DEFAULT;
+        }
+
+        async function loadPaymentData() {
+            const webhookUrl = localStorage.getItem('spmb_webhook_url');
+            if (!webhookUrl) {
+                showToast('Hubungkan URL Apps Script terlebih dahulu pada menu Database Spreadsheet.', 'warning');
+                return;
+            }
+            try {
+                if (!studentsDatabase.length) await fetchFromGoogleSheets(false);
+                const response = await fetch(webhookUrl + (webhookUrl.includes('?') ? '&' : '?') + 'action=payments', {cache:'no-store'});
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error(data.message || 'Data pembayaran tidak valid.');
+                paymentRecords = data;
+                renderPaymentStudentResults();
+                renderPaymentDashboard();
+                if (selectedPaymentStudent) selectPaymentStudent(selectedPaymentStudent.noReg);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memuat data pembayaran: ' + err.message, 'warning');
+            }
+        }
+
+        function renderPaymentStudentResults() {
+            const box = document.getElementById('payment-student-results');
+            if (!box) return;
+            const q = (document.getElementById('payment-search')?.value || '').toLowerCase().trim();
+            const matches = studentsDatabase.filter(s =>
+                String(s.noReg || '').toLowerCase().includes(q) ||
+                String(s.field_1_nama || '').toLowerCase().includes(q)
+            ).slice(0, 40);
+            if (!matches.length) {
+                box.innerHTML = '<p class="text-xs text-gray-400">Siswa tidak ditemukan. Pastikan database pendaftar sudah diperbarui.</p>';
+                return;
+            }
+            box.innerHTML = matches.map(s => {
+                const safeReg = String(s.noReg || '').replace(/'/g, "\\'");
+                return `<button type="button" onclick="selectPaymentStudent('${safeReg}')" class="w-full text-left border border-gray-200 hover:border-blue-400 hover:bg-blue-50 rounded-lg p-3">
+                    <div class="font-bold text-gray-800">${escapePaymentHtml(s.field_1_nama || '-')}</div>
+                    <div class="text-xs text-gray-500">${escapePaymentHtml(s.noReg || '-')} · ${escapePaymentHtml(s.field_19_jurusan || '-')}</div>
+                </button>`;
+            }).join('');
+        }
+
+        function escapePaymentHtml(value) {
+            return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function selectPaymentStudent(noReg) {
+            selectedPaymentStudent = studentsDatabase.find(s => String(s.noReg) === String(noReg));
+            if (!selectedPaymentStudent) return;
+            const reg = selectedPaymentStudent.noReg;
+            const records = paymentRecords.filter(p => String(p.noReg) === String(reg));
+            const paid = records.reduce((sum, p) => sum + Number(p.nominal || 0), 0);
+            const total = paymentFee(selectedPaymentStudent);
+            const remaining = Math.max(0, total - paid);
+            const status = paid <= 0 ? 'Belum Bayar' : (remaining <= 0 ? 'Lunas' : 'Belum Lunas');
+
+            document.getElementById('payment-selected-student').innerHTML =
+                `<b class="text-gray-800">${escapePaymentHtml(selectedPaymentStudent.field_1_nama || '-')}</b><br>
+                 <span class="text-xs text-gray-500">${escapePaymentHtml(reg)} · ${escapePaymentHtml(selectedPaymentStudent.field_19_jurusan || '-')}</span>`;
+            document.getElementById('payment-entry-area').classList.remove('hidden');
+            document.getElementById('payment-total').textContent = rupiah(total);
+            document.getElementById('payment-paid').textContent = rupiah(paid);
+            document.getElementById('payment-remaining').textContent = rupiah(remaining);
+            document.getElementById('payment-status').textContent = status;
+            document.getElementById('payment-status').className = 'text-xs font-bold mt-1 ' + (status === 'Lunas' ? 'text-emerald-600' : 'text-amber-600');
+            document.getElementById('payment-amount').max = remaining;
+            document.getElementById('payment-amount').disabled = remaining <= 0;
+            document.getElementById('payment-save-btn').disabled = remaining <= 0;
+            document.getElementById('payment-save-btn').classList.toggle('opacity-50', remaining <= 0);
+            renderPaymentHistory(records);
+        }
+
+        function renderPaymentHistory(records) {
+            const box = document.getElementById('payment-history');
+            if (!records.length) {
+                box.innerHTML = '<p class="text-xs text-gray-400">Belum ada pembayaran yang dicatat.</p>';
+                return;
+            }
+            box.innerHTML = `<table class="w-full text-xs border-collapse">
+                <thead><tr class="bg-gray-100"><th class="p-2 text-left">Tanggal</th><th class="p-2 text-right">Nominal</th><th class="p-2 text-left">Keterangan</th></tr></thead>
+                <tbody>${records.map(p => `<tr class="border-b"><td class="p-2">${escapePaymentHtml(p.timestamp || '-')}</td><td class="p-2 text-right font-semibold">${rupiah(p.nominal)}</td><td class="p-2">${escapePaymentHtml(p.keterangan || '-')}</td></tr>`).join('')}</tbody>
+            </table>`;
+        }
+
+        function renderPaymentDashboard() {
+            const totalPaid = paymentRecords.reduce((sum, p) => sum + Number(p.nominal || 0), 0);
+            let outstanding = 0;
+            studentsDatabase.forEach(s => {
+                const paid = paymentRecords.filter(p => String(p.noReg) === String(s.noReg))
+                    .reduce((sum, p) => sum + Number(p.nominal || 0), 0);
+                outstanding += Math.max(0, paymentFee(s) - paid);
+            });
+            document.getElementById('pay-stat-students').textContent = studentsDatabase.length;
+            document.getElementById('pay-stat-income').textContent = rupiah(totalPaid);
+            document.getElementById('pay-stat-outstanding').textContent = rupiah(outstanding);
+        }
+
+        async function savePayment() {
+            if (!selectedPaymentStudent) return;
+            const amount = Number(document.getElementById('payment-amount').value);
+            const note = document.getElementById('payment-note').value.trim();
+            const paid = paymentRecords.filter(p => String(p.noReg) === String(selectedPaymentStudent.noReg))
+                .reduce((sum, p) => sum + Number(p.nominal || 0), 0);
+            const remaining = paymentFee(selectedPaymentStudent) - paid;
+            if (!Number.isInteger(amount) || amount <= 0 || amount > remaining) {
+                showToast('Masukkan nominal positif dan tidak melebihi sisa tagihan.', 'warning');
+                return;
+            }
+            const webhookUrl = localStorage.getItem('spmb_webhook_url');
+            const btn = document.getElementById('payment-save-btn');
+            btn.disabled = true;
+            try {
+                await fetch(webhookUrl, {
+                    method: 'POST', mode: 'no-cors',
+                    headers: {'Content-Type':'text/plain;charset=utf-8'},
+                    body: JSON.stringify({action:'addPayment', noReg:selectedPaymentStudent.noReg, nominal:amount, keterangan:note})
+                });
+                // Verifikasi dengan membaca ulang sheet pembayaran.
+                let verified = false;
+                for (let i = 0; i < 5; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 900));
+                    const response = await fetch(webhookUrl + (webhookUrl.includes('?') ? '&' : '?') + 'action=payments', {cache:'no-store'});
+                    const data = await response.json();
+                    if (Array.isArray(data) && data.some(p =>
+                        String(p.noReg) === String(selectedPaymentStudent.noReg) &&
+                        Number(p.nominal) === amount &&
+                        String(p.keterangan || '') === note
+                    )) {
+                        paymentRecords = data;
+                        verified = true;
+                        break;
+                    }
+                }
+                if (!verified) throw new Error('Pembayaran belum dapat diverifikasi. Periksa sheet Data Pembayaran sebelum mencoba ulang.');
+                document.getElementById('payment-amount').value = '';
+                document.getElementById('payment-note').value = '';
+                renderPaymentDashboard();
+                selectPaymentStudent(selectedPaymentStudent.noReg);
+                showToast('Pembayaran berhasil dicatat.');
+            } catch (err) {
+                showToast(err.message, 'warning');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function printPaymentHistory() {
+            if (!selectedPaymentStudent) {
+                showToast('Pilih siswa terlebih dahulu.', 'warning');
+                return;
+            }
+            const content = document.getElementById('payment-history').innerHTML;
+            const student = selectedPaymentStudent;
+            const win = window.open('', '_blank');
+            if (!win) { showToast('Izinkan pop-up untuk mencetak riwayat.', 'warning'); return; }
+            win.document.write(`<html><head><title>Riwayat Pembayaran ${escapePaymentHtml(student.noReg)}</title>
+                <style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px}h2{margin-bottom:4px}</style></head><body>
+                <h2>RIWAYAT PEMBAYARAN SPMB</h2><b>SMK YPT 2 PURBALINGGA</b><p>${escapePaymentHtml(student.field_1_nama)} · ${escapePaymentHtml(student.noReg)} · ${escapePaymentHtml(student.field_19_jurusan)}</p>
+                <p>Total tagihan: ${rupiah(paymentFee(student))}</p>${content}</body></html>`);
+            win.document.close(); win.focus(); win.print();
         }
 
         // Modal Controls
