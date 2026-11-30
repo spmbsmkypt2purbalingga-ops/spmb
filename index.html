@@ -141,6 +141,9 @@
                 <button onclick="switchTab('database-tab')" id="nav-database-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
                     <i class="fas fa-table mr-2"></i>Database Spreadsheet
                 </button>
+                <button onclick="switchTab('quota-tab'); fetchFromGoogleSheets(false).then(renderQuotaDashboard)" id="nav-quota-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
+                    <i class="fas fa-chart-pie mr-2"></i>Detail Kuota Pendaftaran
+                </button>
                 <button onclick="switchTab('payment-tab'); loadPaymentData()" id="nav-payment-tab" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
                     <i class="fas fa-money-bill-wave mr-2"></i>Manajemen Pembayaran
                 </button>
@@ -164,6 +167,9 @@
             </button>
             <button onclick="switchTab('database-tab'); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
                 <i class="fas fa-table mr-2"></i>Database Spreadsheet
+            </button>
+            <button onclick="switchTab('quota-tab'); fetchFromGoogleSheets(false).then(renderQuotaDashboard); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
+                <i class="fas fa-chart-pie mr-2"></i>Detail Kuota Pendaftaran
             </button>
             <button onclick="switchTab('payment-tab'); loadPaymentData(); toggleMobileMenu();" class="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100">
                 <i class="fas fa-money-bill-wave mr-2"></i>Manajemen Pembayaran
@@ -920,6 +926,77 @@
         </div>
 
 
+        <!-- TAB DETAIL KUOTA PENDAFTARAN -->
+        <div id="quota-tab" class="tab-content hidden space-y-6">
+            <div class="google-card p-6">
+                <div class="flex flex-col sm:flex-row justify-between gap-3 border-b pb-4 mb-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800"><i class="fas fa-chart-pie text-google-blue mr-2"></i>Detail Kuota Pendaftaran</h2>
+                        <p class="text-xs text-gray-500 mt-1">Rekap jumlah pendaftar berdasarkan jenis kelamin dan jurusan, dihitung dari database pendaftar.</p>
+                    </div>
+                    <button onclick="fetchFromGoogleSheets(true).then(renderQuotaDashboard)" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shrink-0">
+                        <i class="fas fa-sync-alt mr-1"></i>Refresh Data
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                    <div class="rounded-xl bg-blue-50 border border-blue-100 p-4">
+                        <div class="text-xs text-blue-700">Total Seluruh Pendaftar</div>
+                        <div id="quota-total" class="text-3xl font-extrabold text-blue-900">0</div>
+                        <div class="text-[11px] text-blue-600 mt-1">Semua jurusan</div>
+                    </div>
+                    <div class="rounded-xl bg-sky-50 border border-sky-100 p-4">
+                        <div class="text-xs text-sky-700"><i class="fas fa-mars mr-1"></i>Total Pendaftar Laki-laki</div>
+                        <div id="quota-male" class="text-3xl font-extrabold text-sky-900">0</div>
+                        <div class="text-[11px] text-sky-600 mt-1">Semua jurusan</div>
+                    </div>
+                    <div class="rounded-xl bg-pink-50 border border-pink-100 p-4">
+                        <div class="text-xs text-pink-700"><i class="fas fa-venus mr-1"></i>Total Pendaftar Perempuan</div>
+                        <div id="quota-female" class="text-3xl font-extrabold text-pink-900">0</div>
+                        <div class="text-[11px] text-pink-600 mt-1">Semua jurusan</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between sm:items-end gap-1 mb-3">
+                    <div>
+                        <h3 class="font-bold text-gray-800">Rincian Kuota per Jurusan</h3>
+                        <p class="text-xs text-gray-500">Kapasitas dihitung berdasarkan jumlah kelas × 36 siswa.</p>
+                    </div>
+                    <div class="text-xs text-gray-600">Total kapasitas: <b id="quota-capacity" class="text-gray-900">432</b> siswa</div>
+                </div>
+                <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-50 text-gray-700 text-xs uppercase">
+                            <tr>
+                                <th class="px-3 py-3">Jurusan</th>
+                                <th class="px-3 py-3 text-center">Kelas</th>
+                                <th class="px-3 py-3 text-center">Kuota</th>
+                                <th class="px-3 py-3 text-center">Total Daftar</th>
+                                <th class="px-3 py-3 text-center">Laki-laki</th>
+                                <th class="px-3 py-3 text-center">Perempuan</th>
+                                <th class="px-3 py-3 text-center">Sisa Kuota</th>
+                                <th class="px-3 py-3 min-w-36">Keterisian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quota-table-body" class="divide-y divide-gray-200 bg-white"></tbody>
+                        <tfoot class="bg-gray-50 font-bold text-gray-800">
+                            <tr>
+                                <td class="px-3 py-3">TOTAL</td>
+                                <td class="px-3 py-3 text-center">12</td>
+                                <td class="px-3 py-3 text-center">432</td>
+                                <td id="quota-foot-total" class="px-3 py-3 text-center">0</td>
+                                <td id="quota-foot-male" class="px-3 py-3 text-center">0</td>
+                                <td id="quota-foot-female" class="px-3 py-3 text-center">0</td>
+                                <td id="quota-foot-remaining" class="px-3 py-3 text-center">432</td>
+                                <td class="px-3 py-3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <p id="quota-data-note" class="text-[11px] text-gray-500 mt-3">Data akan mengikuti database Google Sheets jika koneksi sudah terhubung.</p>
+            </div>
+        </div>
+
         <!-- TAB 3: MANAJEMEN PEMBAYARAN -->
         <div id="payment-tab" class="tab-content hidden space-y-6">
             <div class="google-card p-6">
@@ -1592,6 +1669,7 @@ function doPost(e) {
             localStorage.setItem('spmb_students_db', JSON.stringify(studentsDatabase));
             currentStudentData = student;
             renderTable();
+            renderQuotaDashboard();
 
             const submitButton = document.getElementById('submit-btn');
             if (submitButton) submitButton.disabled = true;
@@ -1651,6 +1729,7 @@ function doPost(e) {
                 studentsDatabase = data;
                 localStorage.setItem('spmb_students_db', JSON.stringify(studentsDatabase));
                 renderTable();
+                renderQuotaDashboard();
                 if (showNotification) showToast(`Database pusat diperbarui: ${data.length} pendaftar.`);
                 if (wantedClientId) return data.find(s => s.clientId === wantedClientId) || null;
                 return true;
@@ -2298,6 +2377,78 @@ function doPost(e) {
             if (btnElement) {
                 btnElement.innerHTML = originalHtml;
                 btnElement.disabled = false;
+            }
+        }
+
+        // ===== DETAIL KUOTA PENDAFTARAN =====
+        const REGISTRATION_QUOTAS = [
+            { code: 'TKR', classes: 5, capacity: 180 },
+            { code: 'TSM', classes: 3, capacity: 108 },
+            { code: 'TAV', classes: 1, capacity: 36 },
+            { code: 'TJKT', classes: 2, capacity: 72 },
+            { code: 'DKV', classes: 1, capacity: 36 }
+        ];
+
+        function renderQuotaDashboard() {
+            const records = Array.isArray(studentsDatabase) ? studentsDatabase : [];
+            const total = records.length;
+            const male = records.filter(item => String(item.field_2_jk || '').trim().toLowerCase() === 'laki-laki').length;
+            const female = records.filter(item => String(item.field_2_jk || '').trim().toLowerCase() === 'perempuan').length;
+            const capacityTotal = REGISTRATION_QUOTAS.reduce((sum, item) => sum + item.capacity, 0);
+
+            const setText = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = value;
+            };
+            setText('quota-total', total.toLocaleString('id-ID'));
+            setText('quota-male', male.toLocaleString('id-ID'));
+            setText('quota-female', female.toLocaleString('id-ID'));
+            setText('quota-capacity', capacityTotal.toLocaleString('id-ID'));
+            setText('quota-foot-total', total.toLocaleString('id-ID'));
+            setText('quota-foot-male', male.toLocaleString('id-ID'));
+            setText('quota-foot-female', female.toLocaleString('id-ID'));
+            setText('quota-foot-remaining', Math.max(0, capacityTotal - total).toLocaleString('id-ID'));
+
+            const tbody = document.getElementById('quota-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const aggregate = { total: 0, male: 0, female: 0, capacity: 0 };
+            REGISTRATION_QUOTAS.forEach(config => {
+                const students = records.filter(item => String(item.field_19_jurusan || '').trim().toUpperCase() === config.code);
+                const countMale = students.filter(item => String(item.field_2_jk || '').trim().toLowerCase() === 'laki-laki').length;
+                const countFemale = students.filter(item => String(item.field_2_jk || '').trim().toLowerCase() === 'perempuan').length;
+                const count = students.length;
+                const remaining = Math.max(0, config.capacity - count);
+                const percent = config.capacity ? Math.min(100, count / config.capacity * 100) : 0;
+                aggregate.total += count;
+                aggregate.male += countMale;
+                aggregate.female += countFemale;
+                aggregate.capacity += config.capacity;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-3 py-3 font-bold text-google-blue">${config.code}</td>
+                    <td class="px-3 py-3 text-center">${config.classes}</td>
+                    <td class="px-3 py-3 text-center">${config.capacity}</td>
+                    <td class="px-3 py-3 text-center font-bold">${count}</td>
+                    <td class="px-3 py-3 text-center text-sky-700">${countMale}</td>
+                    <td class="px-3 py-3 text-center text-pink-700">${countFemale}</td>
+                    <td class="px-3 py-3 text-center font-bold ${remaining === 0 ? 'text-red-600' : 'text-emerald-700'}">${remaining}</td>
+                    <td class="px-3 py-3">
+                        <div class="flex justify-between text-[10px] text-gray-500 mb-1"><span>${percent.toFixed(1)}%</span><span>${count}/${config.capacity}</span></div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full ${percent >= 100 ? 'bg-red-500' : 'bg-blue-500'} rounded-full" style="width:${percent}%"></div></div>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+
+            const note = document.getElementById('quota-data-note');
+            if (note) {
+                const unclassified = total - aggregate.total;
+                note.textContent = unclassified > 0
+                    ? `Terdapat ${unclassified} data dengan jurusan yang tidak cocok dengan kode TKR, TSM, TAV, TJKT, atau DKV. Sisa kuota ditampilkan minimal 0 jika pendaftar melebihi kapasitas.`
+                    : 'Rekap dihitung otomatis dari seluruh data pendaftar yang tersimpan pada database.';
             }
         }
 
