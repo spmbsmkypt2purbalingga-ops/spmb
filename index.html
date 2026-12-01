@@ -1020,6 +1020,35 @@
                     </div>
                 </div>
 
+                <!-- REKAP PEMBAYARAN PER JURUSAN -->
+                <section class="mb-6 border border-gray-200 rounded-xl p-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="font-bold text-gray-800">Rekap Pembayaran per Jurusan</h3>
+                            <p class="text-xs text-gray-500">Jumlah pendaftar yang sudah membayar mencakup pembayaran cicilan maupun lunas.</p>
+                        </div>
+                        <span id="pay-recap-updated" class="text-[11px] text-gray-400">Menunggu data pembayaran</span>
+                    </div>
+                    <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                        <table class="w-full text-sm text-left whitespace-nowrap">
+                            <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
+                                <tr>
+                                    <th class="px-3 py-3">Jurusan</th>
+                                    <th class="px-3 py-3 text-center">Total Pendaftar</th>
+                                    <th class="px-3 py-3 text-center">Belum Bayar</th>
+                                    <th class="px-3 py-3 text-center">Sudah Bayar</th>
+                                    <th class="px-3 py-3 text-center">Lunas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-major-recap" class="divide-y divide-gray-200 bg-white">
+                                <tr><td colspan="5" class="px-3 py-4 text-center text-xs text-gray-400">Muat data pembayaran untuk menampilkan rekap.</td></tr>
+                            </tbody>
+                            <tfoot id="payment-major-recap-foot" class="bg-gray-50 font-bold text-gray-800"></tfoot>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-gray-500 mt-2">Catatan: pendaftar yang sudah membayar tetapi belum lunas tetap dihitung pada kolom Sudah Bayar. Kolom Lunas merupakan bagian dari Sudah Bayar.</p>
+                    </section>
+
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <section class="border border-gray-200 rounded-xl p-4">
                         <h3 class="font-bold text-gray-800 mb-3">1. Cari Siswa</h3>
@@ -1059,7 +1088,7 @@
                     </div>
                 </section>
 
-                <p class="text-[11px] text-gray-500 mt-4">Tarif: seluruh jurusan Rp3.300.000; khusus TSM Rp3.725.000 (termasuk tambahan Rp425.000). Pembayaran dapat dicicil dengan nominal bebas dan tidak boleh melebihi sisa tagihan.</p>
+                <p class="text-[11px] text-gray-500 mt-4">Tarif: seluruh jurusan Rp3.300.000; khusus TSM Rp3.775.000 (termasuk tambahan Rp475.000). Pembayaran dapat dicicil dengan nominal bebas dan tidak boleh melebihi sisa tagihan.</p>
             </div>
         </div>
 
@@ -1745,7 +1774,7 @@ function doPost(e) {
 
         // ===== MANAJEMEN PEMBAYARAN SPMB =====
         const PAYMENT_FEE_DEFAULT = 3300000;
-        const PAYMENT_FEE_TSM = 3725000;
+        const PAYMENT_FEE_TSM = 3775000;
         let paymentRecords = [];
         let selectedPaymentStudent = null;
 
@@ -1773,6 +1802,7 @@ function doPost(e) {
                 paymentRecords = data;
                 renderPaymentStudentResults();
                 renderPaymentDashboard();
+                renderPaymentMajorRecap();
                 if (selectedPaymentStudent) selectPaymentStudent(selectedPaymentStudent.noReg);
             } catch (err) {
                 console.error(err);
@@ -1856,6 +1886,55 @@ function doPost(e) {
             document.getElementById('pay-stat-outstanding').textContent = rupiah(outstanding);
         }
 
+        function renderPaymentMajorRecap() {
+            const body = document.getElementById('payment-major-recap');
+            const foot = document.getElementById('payment-major-recap-foot');
+            if (!body || !foot) return;
+
+            const majors = ['TKR', 'TSM', 'TAV', 'TJKT', 'DKV'];
+            const paidByReg = new Map();
+            paymentRecords.forEach(record => {
+                const reg = String(record.noReg || '');
+                if (!reg) return;
+                paidByReg.set(reg, (paidByReg.get(reg) || 0) + Number(record.nominal || 0));
+            });
+
+            const totals = {students: 0, unpaid: 0, paid: 0, settled: 0};
+            body.innerHTML = majors.map(code => {
+                const group = studentsDatabase.filter(student =>
+                    String(student.field_19_jurusan || '').trim().toUpperCase() === code
+                );
+                let unpaid = 0, paidCount = 0, settled = 0;
+                group.forEach(student => {
+                    const amountPaid = paidByReg.get(String(student.noReg || '')) || 0;
+                    if (amountPaid <= 0) unpaid++;
+                    else paidCount++;
+                    if (amountPaid >= paymentFee(student)) settled++;
+                });
+                totals.students += group.length;
+                totals.unpaid += unpaid;
+                totals.paid += paidCount;
+                totals.settled += settled;
+                return `<tr>
+                    <td class="px-3 py-3"><span class="font-bold text-gray-800">${code}</span><span class="block text-[11px] text-gray-500">${escapePaymentHtml(programKeahlianMap[code] || code)}</span></td>
+                    <td class="px-3 py-3 text-center font-semibold">${group.length}</td>
+                    <td class="px-3 py-3 text-center"><span class="inline-flex min-w-8 justify-center rounded-full bg-rose-50 text-rose-700 px-2 py-1 font-bold">${unpaid}</span></td>
+                    <td class="px-3 py-3 text-center"><span class="inline-flex min-w-8 justify-center rounded-full bg-blue-50 text-blue-700 px-2 py-1 font-bold">${paidCount}</span></td>
+                    <td class="px-3 py-3 text-center"><span class="inline-flex min-w-8 justify-center rounded-full bg-emerald-50 text-emerald-700 px-2 py-1 font-bold">${settled}</span></td>
+                </tr>`;
+            }).join('');
+
+            foot.innerHTML = `<tr>
+                <td class="px-3 py-3">TOTAL</td>
+                <td class="px-3 py-3 text-center">${totals.students}</td>
+                <td class="px-3 py-3 text-center">${totals.unpaid}</td>
+                <td class="px-3 py-3 text-center">${totals.paid}</td>
+                <td class="px-3 py-3 text-center">${totals.settled}</td>
+            </tr>`;
+            const updated = document.getElementById('pay-recap-updated');
+            if (updated) updated.textContent = 'Diperbarui: ' + new Date().toLocaleString('id-ID');
+        }
+
         async function savePayment() {
             if (!selectedPaymentStudent) return;
             const amount = Number(document.getElementById('payment-amount').value);
@@ -1896,6 +1975,7 @@ function doPost(e) {
                 document.getElementById('payment-amount').value = '';
                 document.getElementById('payment-note').value = '';
                 renderPaymentDashboard();
+                renderPaymentMajorRecap();
                 selectPaymentStudent(selectedPaymentStudent.noReg);
                 showToast('Pembayaran berhasil dicatat.');
             } catch (err) {
