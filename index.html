@@ -148,6 +148,7 @@
                 </div>
                 <div>
                     <h1 class="text-lg font-bold text-gray-800 leading-tight">SPMB SMK YPT 2 Purbalingga</h1>
+                    <p class="text-xs text-gray-500">Sistem Penerimaan Murid Baru</p>
                 </div>
             </div>
 
@@ -214,7 +215,7 @@
                     <div class="inline-block bg-amber-400 text-gray-900 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-1">
                         Tahun Ajaran 2027/2028
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Sistem Penerimaan Murid Baru (SPMB)</h2>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Penerimaan Murid Baru (SPMB)</h2>
                     <p class="mt-1 text-blue-100 text-sm sm:text-base">SMK YPT 2 Purbalingga</p>
                     <p class="mt-1 text-blue-100 text-sm sm:text-base">Menjadi lembaga pendidikan yang memuliakan setiap individu dengan mencetak lulusan berkarakter, berdaya saing, dan unggul di era global</p>
                 </div>
@@ -1482,18 +1483,17 @@
         };
 
         async function restoreAuthenticatedSession() {
-            try {
-                if (currentSession.role === 'admin') {
-                    const ok = await fetchFromGoogleSheets(false);
-                    if (!ok) throw new Error('Sesi tidak valid');
-                } else {
-                    const ok = await fetchQuotaSummary(false);
-                    if (!ok) throw new Error('Sesi tidak valid');
-                }
-                showApplication();
-            } catch (_) {
-                clearSession();
-                showLoginScreen('Sesi login berakhir. Silakan masuk kembali.');
+            // Tampilkan kerangka aplikasi lebih dahulu; pengambilan data berjalan di belakang.
+            // Jika token sudah tidak valid, endpoint akan mengarahkan pengguna kembali ke login.
+            showApplication();
+            if (currentSession.role === 'admin') {
+                fetchFromGoogleSheets(false).then(ok => {
+                    if (!ok && currentSession) showToast('Data pusat belum berhasil dimuat. Gunakan Refresh Realtime untuk mencoba lagi.', 'warning');
+                });
+            } else {
+                fetchQuotaSummary(false).then(ok => {
+                    if (!ok && currentSession) showToast('Rekap kuota belum berhasil dimuat. Silakan coba muat ulang.', 'warning');
+                });
             }
         }
 
@@ -1552,24 +1552,30 @@
                     body: JSON.stringify({action:'login', username, password, nonce})
                 });
                 let result = null;
-                for (let i = 0; i < 5; i++) {
-                    await new Promise(resolve => setTimeout(resolve, 350 + i * 250));
+                // Polling singkat: proses verifikasi berjalan di Apps Script setelah POST.
+                for (let i = 0; i < 8; i++) {
+                    await new Promise(resolve => setTimeout(resolve, i === 0 ? 250 : 400));
                     const response = await fetch(webhookUrl + (webhookUrl.includes('?') ? '&' : '?') + 'action=loginResult&nonce=' + encodeURIComponent(nonce), {cache:'no-store'});
                     result = await response.json();
-                    if (result && result.ok !== undefined) break;
+                    if (result && result.pending !== true) break;
                 }
-                if (!result || !result.ok || !result.token) throw new Error((result && result.message) || 'Username atau password tidak sesuai.');
+                if (!result || result.pending || !result.ok || !result.token) throw new Error((result && result.message) || 'Login belum mendapat respons. Periksa koneksi lalu coba kembali.');
                 currentSession = {token:result.token, role:result.role, username:result.username, expiresAt:result.expiresAt};
                 sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(currentSession));
                 document.getElementById('login-password').value = '';
-                if (currentSession.role === 'admin') {
-                    const ok = await fetchFromGoogleSheets(false);
-                    if (!ok) throw new Error('Login berhasil, tetapi data pusat belum dapat dimuat.');
-                } else {
-                    const ok = await fetchQuotaSummary(false);
-                    if (!ok) throw new Error('Login berhasil, tetapi rekap kuota belum dapat dimuat.');
-                }
+
+                // Login dinyatakan selesai begitu kredensial valid. Data besar tidak lagi
+                // menahan tampilan dashboard; data dimuat setelah dashboard terlihat.
                 showApplication();
+                if (currentSession.role === 'admin') {
+                    fetchFromGoogleSheets(false).then(ok => {
+                        if (!ok && currentSession) showToast('Login berhasil, tetapi data pusat belum termuat. Klik Refresh Realtime untuk mencoba lagi.', 'warning');
+                    });
+                } else {
+                    fetchQuotaSummary(false).then(ok => {
+                        if (!ok && currentSession) showToast('Login berhasil, tetapi rekap kuota belum termuat. Silakan coba muat ulang.', 'warning');
+                    });
+                }
             } catch (err) {
                 currentSession = null; sessionStorage.removeItem(SESSION_STORAGE_KEY);
                 error.textContent = err.message || 'Login gagal. Periksa koneksi dan akun.';
