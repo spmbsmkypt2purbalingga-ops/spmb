@@ -148,7 +148,6 @@
                 </div>
                 <div>
                     <h1 class="text-lg font-bold text-gray-800 leading-tight">SPMB SMK YPT 2 Purbalingga</h1>
-                    <p class="text-xs text-gray-500">Sistem Penerimaan Murid Baru</p>
                 </div>
             </div>
 
@@ -215,7 +214,7 @@
                     <div class="inline-block bg-amber-400 text-gray-900 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-1">
                         Tahun Ajaran 2027/2028
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Penerimaan Murid Baru (SPMB)</h2>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Sistem Penerimaan Murid Baru (SPMB)</h2>
                     <p class="mt-1 text-blue-100 text-sm sm:text-base">SMK YPT 2 Purbalingga</p>
                     <p class="mt-1 text-blue-100 text-sm sm:text-base">Menjadi lembaga pendidikan yang memuliakan setiap individu dengan mencetak lulusan berkarakter, berdaya saing, dan unggul di era global</p>
                 </div>
@@ -886,24 +885,7 @@
                     </div>
                 </div>
 
-                <!-- GOOGLE SHEET WEBHOOK -->
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 mb-5 text-xs text-gray-700 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                        <div class="font-bold text-gray-800 flex items-center">
-                            <i class="fab fa-google-drive text-emerald-600 text-base mr-2"></i>
-                            Google Apps Script Webhook URL (Direct Google Sheets Sync)
-                        </div>
-                        <button onclick="switchTab('info-tab')" class="text-google-blue font-semibold hover:underline">
-                            <i class="fas fa-code mr-1"></i>Cara Dapatkan URL Apps Script
-                        </button>
-                    </div>
-                    <div class="flex gap-2">
-                        <input type="url" id="sheet_webhook_url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="input-google text-xs flex-grow bg-white">
-                        <button onclick="saveWebhookUrl()" class="px-4 py-2 bg-google-blue hover:bg-google-hover text-white rounded-lg font-bold shrink-0 shadow">
-                            Simpan & Hubungkan
-                        </button>
-                    </div>
-                </div>
+                <!-- WEBHOOK URL disimpan di konfigurasi internal HTML -->
 
                 <!-- TABLE SEARCH & FILTER -->
                 <div class="flex flex-col sm:flex-row gap-3 mb-4">
